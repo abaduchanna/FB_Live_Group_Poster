@@ -200,6 +200,7 @@ public class MainActivity extends Activity {
         selectAllBox = new CheckBox(this);
         selectAllBox.setText("Select all");
         selectAllBox.setTextSize(15);
+        selectAllBox.setMinHeight(dp(48));
         selectAllBox.setTextColor(darkTheme ? FB_DARK_TEXT : FB_LIGHT_TEXT);
         selectAllBox.setOnCheckedChangeListener(this::onSelectAllChanged);
         selectionRow.addView(selectAllBox);
@@ -503,6 +504,10 @@ public class MainActivity extends Activity {
             row.setText(isUrl ? compactUrl(value) : value);
             row.setTextSize(14);
             row.setTextColor(darkTheme ? FB_DARK_TEXT : FB_LIGHT_TEXT);
+            // 48dp touch target; long group names wrap to 2 lines then ellipsize
+            row.setMinHeight(dp(48));
+            row.setMaxLines(2);
+            row.setEllipsize(android.text.TextUtils.TruncateAt.END);
             row.setChecked(selected);
             final JSONObject target = t;
             row.setOnCheckedChangeListener((buttonView, isChecked) -> {
