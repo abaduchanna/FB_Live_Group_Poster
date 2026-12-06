@@ -119,6 +119,25 @@ public class PosterAccessibilityService extends AccessibilityService {
     // v0.9.0 CCleaner-grade click v2: ek waqt me sirf EK gesture — doosra
     // dispatch system pehle ko CANCEL karwata hai (dono taps mar jate hain).
     private static volatile boolean gestureBusy = false;
+    /** v0.10.0: true when the last tap was still in flight at latch timeout —
+     * the finger may yet land, so the caller must NOT fire a second click. */
+    private static volatile boolean lastTapPending = false;
+    private static android.os.HandlerThread gestureThread;
+
+    /** v0.10.0 MISSED-CLICK ROOT CAUSE: gesture callbacks used to be posted to
+     * the MAIN looper while dispatchTap()/gestureSwipeUp() blocked the main
+     * thread on a latch — the callback could never run in time, so every tap
+     * "failed" after the timeout even when it landed, and the a11y fallback
+     * then clicked AGAIN (double click = drawer opened and closed, toggles
+     * undone). CCleaner waits for the callback off the UI thread; callbacks
+     * now arrive on a dedicated thread so the latch sees the real result. */
+    private static synchronized Handler gestureCallbackHandler() {
+        if (gestureThread == null) {
+            gestureThread = new android.os.HandlerThread("fbposter-tap-callbacks");
+            gestureThread.start();
+        }
+        return new Handler(gestureThread.getLooper());
+    }
 
     // v0.6.3 navigation trace — updated on every navigateTowardGroups tick.
     // Same-process read by the MainActivity status line: a report like
@@ -1200,7 +1219,7 @@ public class PosterAccessibilityService extends AccessibilityService {
         final GestureDescription gesture = new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(pt, 0, 320L))
                 .build();
-        final Handler h = new Handler(Looper.getMainLooper());
+        final Handler h = gestureCallbackHandler();
         final CountDownLatch latch = new CountDownLatch(1);
         final boolean[] completed = {false};
         gestureBusy = true;
@@ -1219,7 +1238,7 @@ public class PosterAccessibilityService extends AccessibilityService {
             }
         }, h);
         try {
-            latch.await(700, TimeUnit.MILLISECONDS);
+            latch.await(1000, TimeUnit.MILLISECONDS);
         } catch (InterruptedException ignored) {
         }
         return completed[0];
@@ -1512,6 +1531,15 @@ public class PosterAccessibilityService extends AccessibilityService {
         // v0.7.3 CCleaner-port (click-target resolution): Litho rows expose
         // the click handler on the clickable row, not on the text label.
         node = resolveClickTarget(node);
+        // v0.10.0 CCleaner processClick: a disabled target (e.g. Post before
+        // the text registers) is never clicked — wait for the next event.
+        try {
+            if (node != null && !node.isEnabled()) {
+                noteClick("disabled-wait", label, false);
+                return false;
+            }
+        } catch (Exception ignored) {
+        }
         boolean ok;
         String how;
         int tapMs = tapStrokeMs();
@@ -1521,8 +1549,12 @@ public class PosterAccessibilityService extends AccessibilityService {
         } else if (tapCenter(node, 3, tapMs)) {
             ok = true;
             how = "touch-tap";
+        } else if (lastTapPending) {
+            // finger still in flight — a fallback click now would double-tap
+            ok = true;
+            how = "touch-tap-pending";
         } else {
-            // gesture not accepted this tick — land the click via a11y first,
+            // gesture really cancelled/rejected — land the click via a11y first,
             // then still try a slightly longer tap as the last resort.
             ok = clickA11y(node) || tapCenter(node, 3, 220);
             how = "tap-rejected-fallback";
@@ -1811,7 +1843,8 @@ public class PosterAccessibilityService extends AccessibilityService {
         final GestureDescription gesture = new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(pt, 0, durationMs))
                 .build();
-        final Handler h = new Handler(Looper.getMainLooper());
+        final Handler h = gestureCallbackHandler();
+        lastTapPending = false;
         // v0.9.0 CCleaner click-ladder port (processNodeClick): success =
         // onCompleted ONLY. dispatchGesture ka boolean sirf QUEUE hai —
         // purana engine queue-accept ko click "OK" likh deta tha, is liye
@@ -1865,7 +1898,11 @@ public class PosterAccessibilityService extends AccessibilityService {
             return false;
         }
         try {
-            latch.await(450, TimeUnit.MILLISECONDS);
+            // stroke + one cancel-retry (300ms + stroke) + delivery slack
+            if (!latch.await(2L * durationMs + 700, TimeUnit.MILLISECONDS)) {
+                lastTapPending = true;
+                lastGestureResult = "tap still in flight";
+            }
         } catch (InterruptedException ignored) {
         }
         return completed[0];

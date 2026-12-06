@@ -40,11 +40,6 @@ import java.util.regex.Pattern;
 public class MainActivity extends Activity {
     private static final Pattern FACEBOOK_URL = Pattern.compile("https?://(?:www\\.|m\\.)?facebook\\.com/\\S+", Pattern.CASE_INSENSITIVE);
     private static final String KEY_DARK_THEME = "ui_dark_theme";
-    private static final int FB_BLUE = Color.rgb(24, 119, 242);
-    private static final int FB_LIGHT_BG = Color.rgb(240, 242, 245);
-    private static final int FB_DARK_BG = Color.rgb(24, 25, 26);
-    private static final int FB_LIGHT_TEXT = Color.rgb(5, 5, 5);
-    private static final int FB_DARK_TEXT = Color.rgb(228, 230, 235);
     /** Facebook apps that are not for posting — excluded from the chooser. */
     private static final List<String> EXCLUDED_PACKAGES = java.util.Arrays.asList(
             "com.facebook.orca", "com.facebook.mlite", "com.facebook.services",
@@ -132,83 +127,88 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(bg());
+        scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(40));
-        root.setBackgroundColor(darkTheme ? FB_DARK_BG : FB_LIGHT_BG);
+        root.setPadding(dp(16), dp(8), dp(16), dp(40));
         scroll.addView(root);
 
-        buildSetupCard(root);
-
-        TextView title = text("FB Live Group Poster", 26, true);
-        title.setTextColor(FB_BLUE);
-        root.addView(title);
-        root.addView(text("Import your group list from Facebook, select the groups, and auto-post your live link to the selected groups. Your Facebook password is never asked for.", 15, false));
-
-        Button themeToggle = button(darkTheme ? "Light theme" : "Dark theme");
-        themeToggle.setContentDescription(darkTheme ? "Switch to Facebook light theme" : "Switch to Facebook dark theme");
+        // Large title + theme switch, top-right like a navigation bar item.
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(android.view.Gravity.BOTTOM);
+        head.setPadding(dp(4), dp(16), dp(4), 0);
+        TextView title = text("Group Poster", 34, true);
+        title.setLetterSpacing(-0.01f);
+        head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView themeToggle = text(darkTheme ? "Light" : "Dark", 17, false);
+        themeToggle.setTextColor(accent());
+        themeToggle.setPadding(dp(12), dp(10), 0, dp(10));
+        themeToggle.setContentDescription(darkTheme ? "Switch to light theme" : "Switch to dark theme");
+        pressFeedback(themeToggle);
         themeToggle.setOnClickListener(v -> {
             CampaignStore.prefs(this).edit().putBoolean(KEY_DARK_THEME, !darkTheme).apply();
             recreate();
         });
-        root.addView(themeToggle);
+        head.addView(themeToggle);
+        root.addView(head);
+        TextView subtitle = text("Post your live link to many Facebook groups. Your password is never asked for.", 15, false);
+        subtitle.setTextColor(secondaryText());
+        subtitle.setPadding(dp(4), dp(4), dp(4), dp(8));
+        root.addView(subtitle);
 
-        facebookAppStatus = text("Facebook app: chosen when you press Start", 14, true);
-        facebookAppStatus.setPadding(0, dp(12), 0, 0);
-        root.addView(facebookAppStatus);
+        buildSetupCard(root);
 
-        root.addView(label("1. Live link (optional if you typed a message or attached media)"));
-        linkInput = input("Facebook live link", false);
-        root.addView(linkInput);
+        LinearLayout post = section(root, "Post");
+        linkInput = input("Live link", false);
+        post.addView(linkInput);
+        divider(post);
+        messageInput = input("Message and hashtags", true);
+        messageInput.setMinLines(3);
+        post.addView(messageInput);
+        footer(root, "Both are saved. Add at least a link, a message or media.");
 
-        root.addView(label("2. Post text — message + hashtags (saved)"));
-        messageInput = input("Type the post text / hashtags — optional", true);
-        root.addView(messageInput);
-
-        root.addView(label("3. Media (optional) — photos/videos for every post"));
-        Button mediaButton = button("Attach photos/videos (multiple allowed)");
-        mediaButton.setOnClickListener(v -> pickMedia());
-        root.addView(mediaButton);
-        mediaStatus = text("", 13, false);
-        mediaStatus.setPadding(0, dp(4), 0, 0);
-        root.addView(mediaStatus);
-        Button clearMediaButton = button("Clear attached media");
-        clearMediaButton.setOnClickListener(v -> {
+        LinearLayout media = section(root, "Media");
+        rowAction(media, "Attach photos or videos", accent(), v -> pickMedia());
+        rowAction(media, "Clear attached media", destructive(), v -> {
             CampaignStore.saveMediaUris(this, new ArrayList<>());
             refreshMediaStatus();
             Toast.makeText(this, "Attached media cleared", Toast.LENGTH_SHORT).show();
         });
-        root.addView(clearMediaButton);
+        mediaStatus = footer(root, "");
         refreshMediaStatus();
 
-        root.addView(label("4. Groups — import from Facebook, then select"));
-        Button importButton = button("Import groups from Facebook");
-        importButton.setOnClickListener(v -> startImport());
-        root.addView(importButton);
-
+        LinearLayout source = section(root, "Groups");
+        rowAction(source, "Import from Facebook app", accent(), v -> startImport());
         // v0.7.1 ALTERNATIVE ENGINE: DOM automation on m.facebook.com — no
         // accessibility-tree guessing, real hyperlinks, DOM-snapshot diagnostics
         // on failure. Runs fully independent of the a11y service.
-        Button webButton = button("Web poster (new engine — m.facebook.com)");
-        webButton.setOnClickListener(v -> startActivity(new Intent(this, WebPosterActivity.class)));
-        root.addView(webButton);
+        rowAction(source, "Web poster (m.facebook.com)", accent(),
+                v -> startActivity(new Intent(this, WebPosterActivity.class)));
+        rowAction(source, "Add group URLs manually", accent(), v -> showManualUrlDialog());
+        rowAction(source, "Save selection", accent(), v -> saveSelection());
+        rowAction(source, "Clear list", destructive(), v -> confirmClearList());
+        facebookAppStatus = footer(root, "Facebook app: chosen when you press Start");
 
+        LinearLayout listCard = section(root, "Select groups");
         LinearLayout selectionRow = new LinearLayout(this);
         selectionRow.setOrientation(LinearLayout.HORIZONTAL);
         selectionRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        selectionRow.setPadding(0, dp(8), 0, dp(4));
+        selectionRow.setPadding(dp(12), 0, dp(16), 0);
         selectAllBox = new CheckBox(this);
         selectAllBox.setText("Select all");
-        selectAllBox.setTextSize(15);
+        selectAllBox.setTextSize(17);
         selectAllBox.setMinHeight(dp(48));
-        selectAllBox.setTextColor(darkTheme ? FB_DARK_TEXT : FB_LIGHT_TEXT);
+        selectAllBox.setTextColor(primaryText());
+        selectAllBox.setButtonTintList(ColorStateList.valueOf(accent()));
         selectAllBox.setOnCheckedChangeListener(this::onSelectAllChanged);
-        selectionRow.addView(selectAllBox);
-        selectionCount = text("", 13, false);
-        selectionCount.setPadding(dp(12), 0, 0, 0);
+        selectionRow.addView(selectAllBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        selectionCount = text("", 15, false);
+        selectionCount.setTextColor(secondaryText());
         selectionRow.addView(selectionCount);
-        root.addView(selectionRow);
-
+        listCard.addView(selectionRow);
+        divider(listCard);
         // NO inner ScrollView here: a scrollable box nested inside the page's
         // own ScrollView never scrolls on real devices (the outer view eats the
         // drag — with 136 imported groups the user could only ever see the
@@ -216,52 +216,50 @@ public class MainActivity extends Activity {
         // whole list is reachable by scrolling the screen itself.
         groupListBox = new LinearLayout(this);
         groupListBox.setOrientation(LinearLayout.VERTICAL);
-        groupListBox.setBackgroundColor(darkTheme ? Color.rgb(30, 31, 34) : Color.WHITE);
-        groupListBox.setPadding(dp(10), dp(6), dp(10), dp(6));
-        root.addView(groupListBox);
+        groupListBox.setPadding(dp(12), dp(2), dp(16), dp(2));
+        listCard.addView(groupListBox);
 
-        LinearLayout listButtons = new LinearLayout(this);
-        listButtons.setOrientation(LinearLayout.HORIZONTAL);
-        Button saveSelectionButton = button("Save selection");
-        saveSelectionButton.setOnClickListener(v -> saveSelection());
-        LinearLayout.LayoutParams thirdA = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        thirdA.setMargins(0, dp(8), dp(4), 0);
-        saveSelectionButton.setLayoutParams(thirdA);
-        listButtons.addView(saveSelectionButton);
-        Button manualButton = button("Manual URLs");
-        manualButton.setOnClickListener(v -> showManualUrlDialog());
-        LinearLayout.LayoutParams thirdB = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        thirdB.setMargins(0, dp(8), dp(4), 0);
-        manualButton.setLayoutParams(thirdB);
-        listButtons.addView(manualButton);
-        Button clearButton = button("Clear list");
-        clearButton.setOnClickListener(v -> confirmClearList());
-        LinearLayout.LayoutParams thirdC = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        thirdC.setMargins(dp(4), dp(8), 0, 0);
-        clearButton.setLayoutParams(thirdC);
-        listButtons.addView(clearButton);
-        root.addView(listButtons);
-
-        root.addView(label("5. Safety delay"));
-        delayInput = input("Delay between groups (seconds)", false);
+        LinearLayout options = section(root, "Options");
+        LinearLayout delayRow = new LinearLayout(this);
+        delayRow.setOrientation(LinearLayout.HORIZONTAL);
+        delayRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        delayRow.setPadding(dp(16), 0, dp(4), 0);
+        delayRow.setMinimumHeight(dp(48));
+        delayRow.addView(text("Delay between groups (sec)", 17, false),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        delayInput = input("15", false);
         delayInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        root.addView(delayInput);
-
+        delayInput.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+        delayInput.setTextColor(secondaryText());
+        delayRow.addView(delayInput, new LinearLayout.LayoutParams(dp(96), LinearLayout.LayoutParams.WRAP_CONTENT));
+        options.addView(delayRow);
+        divider(options);
         autoPostInput = new CheckBox(this);
-        autoPostInput.setText("Press the Post button automatically (experimental)");
-        autoPostInput.setTextColor(darkTheme ? FB_DARK_TEXT : FB_LIGHT_TEXT);
-        autoPostInput.setPadding(0, dp(10), 0, dp(10));
-        root.addView(autoPostInput);
+        autoPostInput.setText("Press Post automatically");
+        autoPostInput.setTextSize(17);
+        autoPostInput.setTextColor(primaryText());
+        autoPostInput.setButtonTintList(ColorStateList.valueOf(accent()));
+        autoPostInput.setMinHeight(dp(48));
+        autoPostInput.setPadding(dp(4), 0, dp(16), 0);
+        LinearLayout.LayoutParams autoLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        autoLp.leftMargin = dp(12);
+        options.addView(autoPostInput, autoLp);
+        rowAction(options, "Accessibility settings", accent(),
+                v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        footer(root, "Experimental: auto-press Post. Keep the delay at 15 s or more.");
 
-        Button accessibility = button("Enable Accessibility service");
-        accessibility.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        root.addView(accessibility);
-
-        startButton = button("Auto post to selected groups (0)");
+        startButton = button("Post to 0 groups");
+        ((LinearLayout.LayoutParams) startButton.getLayoutParams()).topMargin = dp(28);
         startButton.setOnClickListener(v -> validateAndConfirm());
         root.addView(startButton);
 
-        Button stop = button("Stop campaign");
+        TextView stop = text("Stop campaign", 17, false);
+        stop.setTextColor(destructive());
+        stop.setGravity(android.view.Gravity.CENTER);
+        stop.setMinHeight(dp(48));
+        stop.setPadding(0, dp(12), 0, dp(12));
+        pressFeedback(stop);
         stop.setOnClickListener(v -> {
             CampaignStore.stop(this);
             WebPosterActivity.stopAll(); // v0.7.1: also kill the web engine loop
@@ -270,15 +268,21 @@ public class MainActivity extends Activity {
         });
         root.addView(stop);
 
-        status = text("", 14, true);
-        status.setPadding(0, dp(18), 0, 0);
-        root.addView(status);
+        LinearLayout statusCard = section(root, "Status");
+        status = text("", 15, false);
+        status.setPadding(dp(16), dp(12), dp(16), dp(12));
+        status.setLineSpacing(0, 1.15f);
+        statusCard.addView(status);
 
-        TextView warning = text("Important: the import shows the groups visible to your Facebook account — uncheck any group you are not a member of. Post only in groups where promotion/live links are allowed. Running Facebook Live in the background on the same phone can stop the stream; a second phone is more reliable.", 13, false);
-        warning.setTextColor(darkTheme ? Color.rgb(176, 179, 184) : Color.rgb(101, 103, 107));
-        warning.setPadding(0, dp(18), 0, 0);
-        root.addView(warning);
+        footer(root, "The import shows the groups visible to your account — uncheck any group you are not a member of. "
+                + "Post only where promotion and live links are allowed. Running Facebook Live on the same phone can stop the stream; a second phone is more reliable.");
 
+        getWindow().setStatusBarColor(bg());
+        getWindow().setNavigationBarColor(bg());
+        if (!darkTheme) {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
         setContentView(scroll);
     }
 
@@ -318,17 +322,18 @@ public class MainActivity extends Activity {
     private void buildSetupCard(LinearLayout root) {
         setupCard = new LinearLayout(this);
         setupCard.setOrientation(LinearLayout.VERTICAL);
-        setupCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+        setupCard.setPadding(dp(16), dp(14), dp(16), dp(16));
 
         cardTitle = new TextView(this);
-        cardTitle.setTextSize(16);
-        cardTitle.setTypeface(cardTitle.getTypeface(), android.graphics.Typeface.BOLD);
-        cardTitle.setTextColor(Color.rgb(60, 40, 0));
+        cardTitle.setTextSize(17);
+        cardTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        cardTitle.setTextColor(primaryText());
         setupCard.addView(cardTitle);
 
         cardBody = new TextView(this);
-        cardBody.setTextSize(13);
-        cardBody.setTextColor(Color.rgb(60, 40, 0));
+        cardBody.setTextSize(15);
+        cardBody.setTextColor(secondaryText());
+        cardBody.setLineSpacing(0, 1.15f);
         cardBody.setPadding(0, dp(6), 0, 0);
         setupCard.addView(cardBody);
 
@@ -348,30 +353,34 @@ public class MainActivity extends Activity {
 
         probeRow = new TextView(this);
         probeRow.setText("Run tap-engine self-test");
-        probeRow.setTextSize(15);
-        probeRow.setTypeface(probeRow.getTypeface(), android.graphics.Typeface.BOLD);
+        probeRow.setTextSize(17);
+        probeRow.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         probeRow.setTextColor(Color.WHITE);
         probeRow.setGravity(android.view.Gravity.CENTER);
-        probeRow.setPadding(dp(10), dp(14), dp(10), dp(14));
-        probeRow.setBackgroundColor(FB_BLUE);
+        probeRow.setPadding(dp(12), dp(14), dp(12), dp(14));
+        probeRow.setBackground(rounded(accent(), 12));
+        LinearLayout.LayoutParams probeLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        probeLp.topMargin = dp(12);
+        probeRow.setLayoutParams(probeLp);
         probeRow.setOnClickListener(v -> onProbeClick());
         setupCard.addView(probeRow);
 
         heartbeat = new TextView(this);
-        heartbeat.setTextSize(12);
-        heartbeat.setTextColor(Color.rgb(20, 90, 30));
+        heartbeat.setTextSize(13);
+        heartbeat.setTextColor(secondaryText());
         heartbeat.setPadding(0, dp(8), 0, 0);
         setupCard.addView(heartbeat);
 
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardLp.bottomMargin = dp(10);
-        root.addView(setupCard, 0, cardLp);
+        cardLp.topMargin = dp(8);
+        root.addView(setupCard, cardLp);
     }
 
     private void renderSetupCard(boolean settingsOn, boolean live) {
         if (live) {
-            setupCard.setBackgroundColor(Color.rgb(212, 237, 218));
+            setupCard.setBackground(rounded(tint(Color.rgb(52, 199, 89)), 12));
             cardTitle.setText("Accessibility is ON — automation ready");
             cardBody.setText("Press the self-test once to confirm that real taps work on this device. Then: paste the link, import/select groups, and press Auto post.");
             openA11yButton.setVisibility(View.GONE);
@@ -393,7 +402,7 @@ public class MainActivity extends Activity {
         } else if (settingsOn && System.currentTimeMillis() - appOpenAt <= 6000L) {
             // The toggle is ON and the system may still be rebinding the
             // service — give it a few seconds before alarming the user.
-            setupCard.setBackgroundColor(Color.rgb(212, 237, 218));
+            setupCard.setBackground(rounded(tint(Color.rgb(52, 199, 89)), 12));
             cardTitle.setText("Accessibility is ON — connecting to the service…");
             cardBody.setText("One moment — the service is waking up.");
             openA11yButton.setVisibility(View.GONE);
@@ -406,7 +415,7 @@ public class MainActivity extends Activity {
             // the process after the app was closed (owner had to OFF/ON every
             // time). The service now runs as a FOREGROUND service to prevent
             // this; this card is the recovery path if a ROM kills it anyway.
-            setupCard.setBackgroundColor(Color.rgb(248, 215, 218));
+            setupCard.setBackground(rounded(tint(Color.rgb(255, 59, 48)), 12));
             cardTitle.setText("Accessibility is ON but the service is SLEEPING");
             cardBody.setText("Your phone's battery saver killed it — that is why OFF/ON was needed after every app close.\n"
                     + "- Quick fix: tap 'Open Accessibility Settings', switch FB Live Group Poster OFF and back ON\n"
@@ -417,7 +426,7 @@ public class MainActivity extends Activity {
             probeRow.setVisibility(View.GONE);
             heartbeat.setVisibility(View.GONE);
         } else {
-            setupCard.setBackgroundColor(Color.rgb(255, 243, 205));
+            setupCard.setBackground(rounded(tint(Color.rgb(255, 204, 0)), 12));
             cardTitle.setText("Automation is OFF — the accessibility service is not enabled");
             cardBody.setText("Nothing can be clicked until it is ON.\n"
                     + "1. Tap 'Open Accessibility Settings' below\n"
@@ -482,8 +491,9 @@ public class MainActivity extends Activity {
         groupListBox.removeAllViews();
 
         if (targets.length() == 0) {
-            TextView empty = text("No groups yet. Tap \"Import groups from Facebook\" first, or add manual URLs.", 13, false);
-            empty.setPadding(0, dp(8), 0, dp(8));
+            TextView empty = text("No groups yet. Import them from Facebook or add URLs manually.", 15, false);
+            empty.setTextColor(secondaryText());
+            empty.setPadding(dp(4), dp(12), 0, dp(12));
             groupListBox.addView(empty);
             selectAllBox.setEnabled(false);
             selectAllBox.setChecked(false);
@@ -502,8 +512,9 @@ public class MainActivity extends Activity {
             boolean isUrl = CampaignStore.TYPE_URL.equals(t.optString("t", CampaignStore.TYPE_NAME));
             String value = t.optString("v", "");
             row.setText(isUrl ? compactUrl(value) : value);
-            row.setTextSize(14);
-            row.setTextColor(darkTheme ? FB_DARK_TEXT : FB_LIGHT_TEXT);
+            row.setTextSize(17);
+            row.setTextColor(primaryText());
+            row.setButtonTintList(ColorStateList.valueOf(accent()));
             // 48dp touch target; long group names wrap to 2 lines then ellipsize
             row.setMinHeight(dp(48));
             row.setMaxLines(2);
@@ -559,7 +570,7 @@ public class MainActivity extends Activity {
             if (t != null && t.optBoolean("s", false)) selected++;
         }
         selectionCount.setText(selected + " of " + total + " selected");
-        startButton.setText("Auto post to selected groups (" + selected + ")");
+        startButton.setText(selected == 1 ? "Post to 1 group" : "Post to " + selected + " groups");
     }
 
     private void mergeImportResult() {
@@ -669,7 +680,7 @@ public class MainActivity extends Activity {
             idToIndex.put(rowId, i);
             row.setText(facebookLabel(packages.get(i)));
             row.setTextSize(16);
-            row.setTextColor(darkTheme ? FB_DARK_TEXT : FB_LIGHT_TEXT);
+            row.setTextColor(primaryText());
             row.setPadding(dp(6), dp(10), dp(6), dp(10));
             group.addView(row);
             if (packages.get(i).equals(savedPackage)) savedRowId = rowId;
@@ -1036,38 +1047,134 @@ public class MainActivity extends Activity {
         return nightMode == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    private TextView label(String value) {
-        TextView view = text(value, 14, true);
-        view.setPadding(0, dp(18), 0, dp(6));
-        return view;
+    // ---------- Apple-style system palette (iOS grouped table look) ----------
+    private int bg() { return darkTheme ? Color.BLACK : Color.rgb(242, 242, 247); }
+    private int surface() { return darkTheme ? Color.rgb(28, 28, 30) : Color.WHITE; }
+    private int primaryText() { return darkTheme ? Color.WHITE : Color.BLACK; }
+    private int secondaryText() { return darkTheme ? Color.rgb(142, 142, 147) : Color.rgb(108, 108, 112); }
+    private int separator() { return darkTheme ? Color.rgb(56, 56, 58) : Color.rgb(198, 198, 200); }
+    private int accent() { return darkTheme ? Color.rgb(10, 132, 255) : Color.rgb(0, 122, 255); }
+    private int destructive() { return darkTheme ? Color.rgb(255, 69, 58) : Color.rgb(255, 59, 48); }
+
+    /** Colour washed over the card surface — a status tint, never a loud fill. */
+    private int tint(int color) {
+        float a = darkTheme ? 0.22f : 0.14f;
+        int base = surface();
+        return Color.rgb(
+                Math.round(Color.red(base) * (1 - a) + Color.red(color) * a),
+                Math.round(Color.green(base) * (1 - a) + Color.green(color) * a),
+                Math.round(Color.blue(base) * (1 - a) + Color.blue(color) * a));
+    }
+
+    private android.graphics.drawable.GradientDrawable rounded(int color, int radiusDp) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radiusDp));
+        return d;
+    }
+
+    /** Section header + inset rounded card; returns the card to fill. */
+    private LinearLayout section(LinearLayout root, String header) {
+        TextView h = text(header.toUpperCase(java.util.Locale.ROOT), 13, false);
+        h.setTextColor(secondaryText());
+        h.setLetterSpacing(0.02f);
+        h.setPadding(dp(16), dp(24), dp(16), dp(6));
+        root.addView(h);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(rounded(surface(), 12));
+        card.setClipToOutline(true);
+        root.addView(card, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return card;
+    }
+
+    private TextView footer(LinearLayout root, String value) {
+        TextView f = text(value, 13, false);
+        f.setTextColor(secondaryText());
+        f.setPadding(dp(16), dp(6), dp(16), 0);
+        f.setLineSpacing(0, 1.1f);
+        root.addView(f);
+        return f;
+    }
+
+    /** Hairline separator inset from the leading edge, like a grouped list. */
+    private void divider(LinearLayout card) {
+        View line = new View(this);
+        line.setBackgroundColor(separator());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2));
+        lp.leftMargin = dp(16);
+        card.addView(line, lp);
+    }
+
+    private TextView rowAction(LinearLayout card, String value, int color, View.OnClickListener onClick) {
+        if (card.getChildCount() > 0) divider(card);
+        TextView row = text(value, 17, false);
+        row.setTextColor(color);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setMinHeight(dp(48));
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
+        row.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(separator()), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+        row.setOnClickListener(onClick);
+        card.addView(row);
+        return row;
+    }
+
+    /** Feedback on touch-DOWN (not release): dim + slight scale, springs back on up/cancel. */
+    private void pressFeedback(View v) {
+        v.setOnTouchListener((view, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    view.animate().scaleX(0.97f).scaleY(0.97f).alpha(0.7f).setDuration(90).start();
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).start();
+                    break;
+                default:
+                    break;
+            }
+            return false; // never swallow — the click still fires normally
+        });
     }
 
     private TextView text(String value, int size, boolean bold) {
         TextView view = new TextView(this);
         view.setText(value);
         view.setTextSize(size);
-        view.setTextColor(darkTheme ? FB_DARK_TEXT : FB_LIGHT_TEXT);
-        if (bold) view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
+        view.setTextColor(primaryText());
+        if (bold) view.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
         return view;
     }
 
     private EditText input(String hint, boolean multiline) {
         EditText view = new EditText(this);
         view.setHint(hint);
-        view.setTextSize(16);
-        view.setTextColor(darkTheme ? FB_DARK_TEXT : FB_LIGHT_TEXT);
-        view.setHintTextColor(darkTheme ? Color.rgb(176, 179, 184) : Color.rgb(101, 103, 107));
-        view.setBackgroundTintList(ColorStateList.valueOf(darkTheme ? Color.rgb(176, 179, 184) : FB_BLUE));
+        view.setTextSize(17);
+        view.setTextColor(primaryText());
+        view.setHintTextColor(secondaryText());
+        view.setBackground(null);
+        view.setPadding(dp(16), dp(12), dp(16), dp(12));
+        view.setMinHeight(dp(48));
         view.setSingleLine(!multiline);
         if (multiline) view.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
         return view;
     }
 
+    /** Filled primary button: rounded, sentence case, instant press feedback. */
     private Button button(String value) {
         Button button = new Button(this);
         button.setText(value);
+        button.setAllCaps(false);
+        button.setTextSize(17);
+        button.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         button.setTextColor(Color.WHITE);
-        button.setBackgroundTintList(ColorStateList.valueOf(FB_BLUE));
+        button.setStateListAnimator(null);
+        button.setBackground(rounded(accent(), 12));
+        button.setMinHeight(dp(50));
+        pressFeedback(button);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(12);
         button.setLayoutParams(params);
