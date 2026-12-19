@@ -227,6 +227,7 @@ public class WebPosterActivity extends Activity {
     private Button btn(String label) {
         Button b = new Button(this);
         b.setText(label);
+        b.setTooltipText(label);   // hover/long-press tooltip
         b.setTextSize(13);
         return b;
     }
