@@ -1168,13 +1168,9 @@ public class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(value);
         button.setTooltipText(value);   // hover/long-press tooltip
-<<<<<<< Updated upstream
         button.setAllCaps(false);
         button.setTextSize(17);
         button.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-=======
-        button.setTooltipText(value);   // hover/long-press tooltip
->>>>>>> Stashed changes
         button.setTextColor(Color.WHITE);
         button.setStateListAnimator(null);
         button.setBackground(rounded(accent(), 12));
