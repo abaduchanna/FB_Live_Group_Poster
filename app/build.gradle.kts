@@ -15,8 +15,8 @@ android {
         applicationId = "com.threesverse.liveposter"
         minSdk = 26
         targetSdk = 35
-        versionCode = 34
-        versionName = "0.10.0"
+        versionCode = 35
+        versionName = "0.10.1"
         manifestPlaceholders["appName"] = "FB Live Group Poster"
     }
 

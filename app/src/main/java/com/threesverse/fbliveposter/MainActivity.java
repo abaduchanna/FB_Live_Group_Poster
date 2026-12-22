@@ -198,6 +198,7 @@ public class MainActivity extends Activity {
         selectionRow.setPadding(dp(12), 0, dp(16), 0);
         selectAllBox = new CheckBox(this);
         selectAllBox.setText("Select all");
+        tip(selectAllBox, "Tick or untick every group in the list at once.");
         selectAllBox.setTextSize(17);
         selectAllBox.setMinHeight(dp(48));
         selectAllBox.setTextColor(primaryText());
@@ -236,6 +237,7 @@ public class MainActivity extends Activity {
         divider(options);
         autoPostInput = new CheckBox(this);
         autoPostInput.setText("Press Post automatically");
+        tip(autoPostInput, "When on, the app taps Facebook's Post button for you. When off, you tap it yourself.");
         autoPostInput.setTextSize(17);
         autoPostInput.setTextColor(primaryText());
         autoPostInput.setButtonTintList(ColorStateList.valueOf(accent()));
@@ -250,6 +252,7 @@ public class MainActivity extends Activity {
         footer(root, "Experimental: auto-press Post. Keep the delay at 15 s or more.");
 
         startButton = button("Post to 0 groups");
+        tip(startButton, "Open Facebook and post your campaign text into every ticked group, one after another.");
         ((LinearLayout.LayoutParams) startButton.getLayoutParams()).topMargin = dp(28);
         startButton.setOnClickListener(v -> validateAndConfirm());
         root.addView(startButton);
@@ -338,16 +341,19 @@ public class MainActivity extends Activity {
         setupCard.addView(cardBody);
 
         openA11yButton = button("Open Accessibility Settings");
+        tip(openA11yButton, "Open Android settings where you switch on this app's accessibility service. It is needed to tap Post for you.");
         openA11yButton.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         setupCard.addView(openA11yButton);
 
         openAppInfoButton = button("Open App Info (Allow restricted settings)");
+        tip(openAppInfoButton, "Open this app's info page. Use its menu to allow restricted settings if the accessibility switch is greyed out.");
         openAppInfoButton.setOnClickListener(v -> startActivity(new Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:" + getPackageName()))));
         setupCard.addView(openAppInfoButton);
 
         batteryButton = button("Don't optimize battery (stop the killing)");
+        tip(batteryButton, "Stop Android from closing the app in the background while it is posting.");
         batteryButton.setOnClickListener(v -> requestBatteryExemption());
         setupCard.addView(batteryButton);
 
@@ -1161,6 +1167,17 @@ public class MainActivity extends Activity {
         view.setSingleLine(!multiline);
         if (multiline) view.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
         return view;
+    }
+
+    /** Plain-language tip: long-press/hover tooltip, accessibility description, and a short toast when a keyboard or switch user focuses it. */
+    private void tip(View v, String text) {
+        if (v == null || text == null) return;
+        v.setTooltipText(text);
+        CharSequence label = v instanceof android.widget.TextView ? ((android.widget.TextView) v).getText() : "";
+        v.setContentDescription(label.length() > 0 ? label + ". " + text : text);
+        v.setOnFocusChangeListener((x, has) -> {
+            if (has) android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show();
+        });
     }
 
     /** Filled primary button: rounded, sentence case, instant press feedback. */
