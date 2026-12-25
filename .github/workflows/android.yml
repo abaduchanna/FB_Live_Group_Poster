@@ -37,8 +37,8 @@ jobs:
       - name: Rename APK for release
         run: |
           mkdir rel
-          cp app/build/outputs/apk/release/FB_Live_Group_Poster-release.apk \
-             "rel/FB_Live_Group_Poster-v${VERSION}.apk"
+          cp app/build/outputs/apk/release/LiveBlabber-release.apk \
+             "rel/LiveBlabber-v${VERSION}.apk"
           ls -la rel/
 
       - name: Attach APK to release
@@ -48,9 +48,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: v${{ env.VERSION }}
-          name: v${{ env.VERSION }} — FB Live Group Poster
+          name: v${{ env.VERSION }} — LiveBlabber
           body: |
-            FB Live Group Poster Android app (side-load).
+            LiveBlabber Android app (side-load). FB Live Group Poster is now called LiveBlabber.
+            It installs over the old version and keeps your groups and settings.
+            If posting does not start after the update, open Accessibility settings
+            and switch LiveBlabber off and back on.
 
             v0.7.4: single APK — the FreshInstall variant is discontinued.
             If "FB Live Group Poster Fresh" is installed on the phone,
@@ -63,4 +66,4 @@ jobs:
             > Play Protect > gear icon > turn OFF "Scan apps with Play
             Protect", install, then turn it back ON.
           files: |
-            rel/FB_Live_Group_Poster-v${{ env.VERSION }}.apk
+            rel/LiveBlabber-v${{ env.VERSION }}.apk

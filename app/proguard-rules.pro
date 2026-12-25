@@ -1,4 +1,4 @@
-# 3SVerse FB Live Group Poster - R8/proguard rules (t197: anti-AI-reverse)
+# LiveBlabber - R8/proguard rules (t197: anti-AI-reverse)
 # R8 shrinks + obfuscates everything EXCEPT the kept components below.
 # Accessibility service is driven by the Android system via the manifest -
 # its callbacks must survive renaming or the service silently stops working.

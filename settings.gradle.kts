@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FB_Live_Group_Poster"
+rootProject.name = "LiveBlabber"
 include(":app")

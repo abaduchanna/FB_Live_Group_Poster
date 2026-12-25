@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(android.view.Gravity.BOTTOM);
         head.setPadding(dp(4), dp(16), dp(4), 0);
-        TextView title = text("Group Poster", 34, true);
+        TextView title = text("LiveBlabber", 34, true);
         title.setLetterSpacing(-0.01f);
         head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView themeToggle = text(darkTheme ? "Light" : "Dark", 17, false);
@@ -424,7 +424,7 @@ public class MainActivity extends Activity {
             setupCard.setBackground(rounded(tint(Color.rgb(255, 59, 48)), 12));
             cardTitle.setText("Accessibility is ON but the service is SLEEPING");
             cardBody.setText("Your phone's battery saver killed it — that is why OFF/ON was needed after every app close.\n"
-                    + "- Quick fix: tap 'Open Accessibility Settings', switch FB Live Group Poster OFF and back ON\n"
+                    + "- Quick fix: tap 'Open Accessibility Settings', switch LiveBlabber OFF and back ON\n"
                     + "- Permanent fix: tap 'Don't optimize battery' below, choose Allow, then toggle the service OFF/ON once");
             openA11yButton.setVisibility(View.VISIBLE);
             openAppInfoButton.setVisibility(View.GONE);
@@ -436,7 +436,7 @@ public class MainActivity extends Activity {
             cardTitle.setText("Automation is OFF — the accessibility service is not enabled");
             cardBody.setText("Nothing can be clicked until it is ON.\n"
                     + "1. Tap 'Open Accessibility Settings' below\n"
-                    + "2. Find 'FB Live Group Poster' in the list and switch it ON\n"
+                    + "2. Find 'LiveBlabber' in the list and switch it ON\n"
                     + "3. If the switch shows 'Restricted setting' (Android 13+):\n"
                     + "     - Tap 'Open App Info' below\n"
                     + "     - Menu (3 dots, top-right) - 'Allow restricted settings'\n"

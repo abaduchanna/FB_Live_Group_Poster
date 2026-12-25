@@ -1,4 +1,6 @@
-# FB_Live_Group_Poster (Android)
+# LiveBlabber (Android)
+
+Shares your Facebook Live link to the groups you pick. Formerly FB Live Group Poster; the new version installs over the old one.
 
 
 > **3SVerse standard:** this app ships as an Android APK built to the same 3SVerse brand standard as every 3SVerse app — new logo, Segoe UI/Roboto type, cyan-magenta accent language, standardized header and footer. Developed by www.3SVerse.com.
@@ -58,10 +60,10 @@ Android and Facebook may pause or stop a live stream when Facebook is sent to th
 
 ## Install and test
 
-1. Download `FB_Live_Group_Poster-v0.9.0.apk` from the latest GitHub Release (v0.9.0). If Android says **App not installed**, uninstall the older build first. (The FreshInstall variant was removed in v0.7.4.)
+1. Download `LiveBlabber-v0.11.0.apk` from the latest GitHub Release. If Android says **App not installed**, uninstall the older build first. (The FreshInstall variant was removed in v0.7.4.)
 2. Install the APK on Android 8.0 or newer.
 3. Sign in to the Facebook app you want to post from — official, Lite or your clone.
-4. Open FB Live Group Poster and enable its Accessibility service.
+4. Open LiveBlabber and enable its Accessibility service.
 5. Tap **Import groups from Facebook**, choose the app, reach the Groups screen, wait, come back.
 6. Tick the groups (or Select all), paste the live URL, leave the message empty or type one.
 7. Start with automatic posting **off** and test one group you control.
@@ -75,7 +77,7 @@ This project uses JDK 17, Android SDK 35, Android Gradle Plugin 8.7.3, and Gradl
 gradle assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/FB_Live_Group_Poster-debug.apk`.
+The APK is written to `app/build/outputs/apk/debug/LiveBlabber-debug.apk`.
 
 ## Safety and acceptable use
 

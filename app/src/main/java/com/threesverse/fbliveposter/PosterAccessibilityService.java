@@ -244,7 +244,7 @@ public class PosterAccessibilityService extends AccessibilityService {
             nm.createNotificationChannel(ch);
             Notification notif = new Notification.Builder(this, channel)
                     .setSmallIcon(R.drawable.ic_launcher)
-                    .setContentTitle("FB Live Group Poster active")
+                    .setContentTitle("LiveBlabber active")
                     .setContentText("Automation running — keep this notification")
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)

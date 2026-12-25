@@ -15,9 +15,9 @@ android {
         applicationId = "com.threesverse.liveposter"
         minSdk = 26
         targetSdk = 35
-        versionCode = 35
-        versionName = "0.10.1"
-        manifestPlaceholders["appName"] = "FB Live Group Poster"
+        versionCode = 36
+        versionName = "0.11.0"
+        manifestPlaceholders["appName"] = "LiveBlabber"
     }
 
     signingConfigs {
@@ -52,5 +52,5 @@ android {
 }
 
 base {
-    archivesName.set("FB_Live_Group_Poster")
+    archivesName.set("LiveBlabber")
 }
